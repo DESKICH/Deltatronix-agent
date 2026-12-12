@@ -180,9 +180,12 @@ docker pull node@sha256:78bc820a7a6148e8c48731eca18dbb9b6b2c05ac4a52138479be565f
 
 Pair and run the agent normally. It advertises `shape.native.v1` when the local
 containment prerequisites pass. The server selects the runtime release; the agent
-downloads it through the existing authenticated connection, verifies its pinned
-Ed25519 signing key and archive/executable/WASM hashes, and runs its compiled
-Deno executable. The base image supplies system libraries. Runtime downloads do
+downloads it through the existing authenticated connection, verifies its
+Ed25519 signature against the pinned key for its declared key ID, checks the
+archive, executable and WASM hashes, and runs its compiled Deno executable.
+Companion 0.2.1 accepts `shape-native-release-2026-11` for existing releases
+and `shape-native-release-2026-12` for new releases. Upgrade the paired
+Companion before selecting a December-signed runtime. The base image supplies system libraries. Runtime downloads do
 not require a GitHub token or local Deno installation.
 
 Each job has a read-only filesystem, no network, an unprivileged user, 1 GiB
@@ -434,8 +437,8 @@ tag is pushed. Maintainers with push access to `Deltatronix/Deltatronix-agent`:
 3. Tag the merged commit with the same version and push the tag:
 
    ```sh
-   git tag -a v0.2.0 -m "dtx-agent 0.2.0"
-   git push origin v0.2.0
+   git tag -a v0.2.1 -m "dtx-agent 0.2.1"
+   git push origin v0.2.1
    ```
 
 4. The workflow refuses a tag that differs from `version.go`, runs the tests,
@@ -448,7 +451,7 @@ tag is pushed. Maintainers with push access to `Deltatronix/Deltatronix-agent`:
 
 No signing keys or secrets are needed: the workflow publishes with the
 repository's own `GITHUB_TOKEN`. A failed run publishes nothing; fix the cause
-on `master`, delete the tag (`git push origin :v0.2.0`, `git tag -d v0.2.0`),
+on `master`, delete the tag (`git push origin :v0.2.1`, `git tag -d v0.2.1`),
 and tag again.
 
 Issues are disabled. Authorized maintainers use pull requests from branches in

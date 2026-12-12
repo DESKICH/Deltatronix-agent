@@ -61,3 +61,47 @@ func TestSignatureUsesOwnerKeyAndOriginalNumericPrecision(t *testing.T) {
 		}
 	}
 }
+
+func TestSignatureRequiresExactKeyIDAndKey(t *testing.T) {
+	signed := []byte(`{"artifactId":"fixture","schemaVersion":1}`)
+	keys := make(map[string]string)
+	signatures := make(map[string]string)
+	for _, id := range []string{"previous", "current"} {
+		pub, key, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		der, err := x509.MarshalPKIXPublicKey(pub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		keys[id] = string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der}))
+		signatures[id] = base64.StdEncoding.EncodeToString(ed25519.Sign(key, signed))
+	}
+	for _, tc := range []struct {
+		id, signer string
+		accepted   bool
+	}{
+		{"previous", "previous", true},
+		{"current", "current", true},
+		{"previous", "current", false},
+		{"current", "previous", false},
+		{"unknown", "current", false},
+		{"Current", "current", false},
+	} {
+		t.Run(tc.id+"/"+tc.signer, func(t *testing.T) {
+			data, err := json.Marshal(map[string]any{
+				"artifactId": "fixture", "schemaVersion": 1,
+				"signature": map[string]string{
+					"keyId": tc.id, "algorithm": "ed25519", "valueBase64": signatures[tc.signer],
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := VerifyWithKeys(data, keys); (err == nil) != tc.accepted {
+				t.Fatalf("signature acceptance differs from trust policy: %v", err)
+			}
+		})
+	}
+}

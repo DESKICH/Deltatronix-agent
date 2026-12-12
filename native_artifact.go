@@ -18,8 +18,8 @@ import (
 	"github.com/deltatronix/dtx-agent/internal/runtimeartifact"
 )
 
-const nativeReleasePublicKey = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAU4pbMm0KUIuKkVLCERYuit0E2SfeDP+vou0VJNkWfFY=\n-----END PUBLIC KEY-----\n"
-const nativeReleaseKeyID = "shape-native-release-2026-11"
+const nativeReleaseNovemberKey = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAU4pbMm0KUIuKkVLCERYuit0E2SfeDP+vou0VJNkWfFY=\n-----END PUBLIC KEY-----\n"
+const nativeReleaseDecemberKey = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEADloVsYTALBReKE72swISDTgKE4lCylYOWuaOlCpx8I8=\n-----END PUBLIC KEY-----\n"
 
 const nativeTextFont = "Inter-Regular.ttf"
 const nativeTextFontLicense = "LICENSES/Inter-OFL.txt"
@@ -30,7 +30,10 @@ func hashNative(data []byte) string { h := sha256.Sum256(data); return hex.Encod
 func canonicalNativeJSON(v any) ([]byte, error) { return runtimeartifact.CanonicalJSON(v) }
 
 func verifyNativeManifest(data []byte) (map[string]any, error) {
-	return runtimeartifact.Verify(data, nativeReleaseKeyID, nativeReleasePublicKey)
+	return runtimeartifact.VerifyWithKeys(data, map[string]string{
+		"shape-native-release-2026-11": nativeReleaseNovemberKey,
+		"shape-native-release-2026-12": nativeReleaseDecemberKey,
+	})
 }
 
 func nativeFetch(ctx context.Context, target, token string, max int64) ([]byte, error) {

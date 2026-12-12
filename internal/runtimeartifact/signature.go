@@ -24,6 +24,11 @@ func CanonicalJSON(v any) ([]byte, error) {
 
 // Verify uses only the caller's trusted release key, never a key from the manifest.
 func Verify(data []byte, keyID, publicKeyPEM string) (map[string]any, error) {
+	return VerifyWithKeys(data, map[string]string{keyID: publicKeyPEM})
+}
+
+// VerifyWithKeys verifies with the trusted key assigned to the exact signature key ID.
+func VerifyWithKeys(data []byte, trustedKeys map[string]string) (map[string]any, error) {
 	var m map[string]any
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
@@ -31,7 +36,9 @@ func Verify(data []byte, keyID, publicKeyPEM string) (map[string]any, error) {
 		return nil, err
 	}
 	signatureObject, ok := m["signature"].(map[string]any)
-	if !ok || signatureObject["keyId"] != keyID || signatureObject["algorithm"] != "ed25519" {
+	keyID, named := signatureObject["keyId"].(string)
+	publicKeyPEM, trusted := trustedKeys[keyID]
+	if !ok || !named || !trusted || signatureObject["algorithm"] != "ed25519" {
 		return nil, errors.New("unknown native release key or signature")
 	}
 	signature, ok := signatureObject["valueBase64"].(string)
